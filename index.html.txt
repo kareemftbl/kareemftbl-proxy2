@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>KAREEMFTBL ULTIMATE PROXY</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html, body{
+      height:100%;
+      background:#000;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      font-family:Arial,sans-serif;
+      color:#fff;
+    }
+    h1{
+      font-family:Arial, sans-serif;
+      font-weight:bold;
+      text-transform:uppercase;
+      font-size:50px;
+      margin-bottom:40px;
+      text-align:center;
+    }
+    .search-container{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      width:100%;
+    }
+    input[type=text]{
+      width:500px;
+      max-width:90%;
+      padding:15px 20px;
+      border-radius:30px;
+      border:none;
+      font-size:20px;
+      outline:none;
+      transition: all 0.3s ease;
+    }
+    input[type=text]:focus{
+      box-shadow: 0 0 10px #1a73e8;
+      transform: scale(1.03);
+    }
+    .buttons{
+      margin-top:20px;
+    }
+    .buttons button{
+      padding:10px 20px;
+      font-size:16px;
+      border-radius:5px;
+      border:none;
+      background:#1a73e8;
+      color:#fff;
+      cursor:pointer;
+      transition: background 0.2s;
+    }
+    .buttons button:hover{ background:#185abc; }
+    @media(max-width:600px){
+      h1{ font-size:36px; margin-bottom:30px; }
+      input[type=text]{ font-size:16px; padding:12px 15px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>KAREEMFTBL ULTIMATE PROXY</h1>
+  <div class="search-container">
+    <input id="url" type="text" placeholder="Enter URL here..." />
+    <div class="buttons">
+      <button id="go">Kareemftbl Search</button>
+    </div>
+  </div>
+
+<script>
+  const urlInput = document.getElementById('url');
+  const goBtn = document.getElementById('go');
+
+  function goProxy(){
+    let u = urlInput.value.trim();
+    if(!u) return;
+    if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    window.location.href = '/proxy?url=' + encodeURIComponent(u);
+  }
+
+  goBtn.addEventListener('click', goProxy);
+  urlInput.addEventListener('keypress', function(e){
+    if(e.key === "Enter"){ goProxy(); }
+  });
+</script>
+</body>
+</html>

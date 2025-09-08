@@ -1,0 +1,65 @@
+const express = require('express');
+const helmet = require('helmet');
+const cheerio = require('cheerio');
+const fetch = require('node-fetch');
+const path = require('path');
+
+const app = express();
+app.use(helmet());
+app.use(express.static(path.join(__dirname, 'public')));
+
+function makeProxyUrl(target){
+  return '/proxy?url=' + encodeURIComponent(target);
+}
+
+app.get('/proxy', async (req,res)=>{
+  const target = req.query.url;
+  if(!target) return res.status(400).send('missing url');
+
+  let targetUrl;
+  try { targetUrl = new URL(target); }
+  catch(e) { try { targetUrl = new URL('http://'+target); } catch(e) { return res.status(400).send('invalid url'); } }
+
+  try {
+    const upstream = await fetch(targetUrl.href, { headers:{'User-Agent':'Mozilla/5.0 (Proxied)'}, redirect:'follow' });
+    res.status(upstream.status);
+    const contentType = upstream.headers.get('content-type') || '';
+
+    if(contentType.includes('text/html')){
+      const text = await upstream.text();
+      const $ = cheerio.load(text,{decodeEntities:false});
+
+      function rewriteAttr(el,attr){
+        const orig = $(el).attr(attr);
+        if(!orig) return;
+        if(orig.startsWith('data:')||orig.startsWith('javascript:')||orig.startsWith('mailto:')) return;
+        try{ const abs = new URL(orig,targetUrl).href; $(el).attr(attr,makeProxyUrl(abs)); }catch(e){}
+      }
+
+      $('a, link').each((i,el)=>rewriteAttr(el,'href'));
+      $('img, script, iframe').each((i,el)=>rewriteAttr(el,'src'));
+      $('form').each((i,el)=>{
+        const act = $(el).attr('action') || targetUrl.href;
+        try{ const abs = new URL(act,targetUrl).href; $(el).attr('action', makeProxyUrl(abs)); }catch(e){}
+      });
+
+      $('body').prepend(`<div style="position:fixed;top:0;left:0;width:100%;padding:5px 10px;background:rgba(0,0,0,0.7);color:#fff;font-family:Arial,sans-serif;z-index:99999;">
+        KAREEMFTBL ULTIMATE PROXY — Proxied: ${targetUrl.hostname} — <a href="${targetUrl.href}" target="_blank" style="color:#ffd;">Open Original</a>
+      </div>`);
+
+      res.setHeader('content-type','text/html; charset=utf-8');
+      return res.send($.html());
+    } else {
+      if(contentType) res.setHeader('content-type',contentType);
+      const buf = await upstream.buffer();
+      return res.send(buf);
+    }
+
+  } catch(err){
+    console.error(err);
+    return res.status(502).send('Bad gateway: '+String(err.message));
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, ()=>console.log(`KAREEMFTBL ULTIMATE PROXY running on port ${PORT}`));
